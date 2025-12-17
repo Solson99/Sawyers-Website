@@ -1,0 +1,492 @@
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mini Golf Game | Sawyer Olson</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #0b1220;
+      color: #e5e7eb;
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+    a { color: #93c5fd; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .topbar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(229,231,235,0.12);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .hud {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(229,231,235,0.16);
+      background: rgba(0,0,0,0.15);
+      font-size: 14px;
+    }
+
+    button {
+      border: 0;
+      padding: 9px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 700;
+      background: #3b82f6;
+      color: white;
+    }
+    button:active { transform: translateY(1px); }
+
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 16px;
+      border: 1px solid rgba(229,231,235,0.12);
+      background: #0f172a;
+    }
+
+    .help {
+      margin-top: 10px;
+      opacity: 0.9;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .small {
+      opacity: 0.75;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div>
+        <div class="small"><a href="../index.html">← About Me</a> |
+<a href="scratch.html">Scratch Page</a></div>
+        <h1 style="margin: 6px 0 0;">Mini Golf Game</h1>
+        <div class="small">Click & drag to aim. Release to shoot. Sink the ball in the hole.</div>
+      </div>
+
+      <div class="card hud">
+        <span class="pill">Strokes: <span id="strokes">0</span></span>
+        <span class="pill">Best: <span id="best">—</span></span>
+        <button id="resetBtn">Reset Hole</button>
+        <button id="newHoleBtn">New Hole</button>
+      </div>
+    </div>
+
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <div class="help card">
+      <strong>How to play</strong>
+      <ul style="margin: 8px 0 0;">
+        <li>Click/tap and drag from the ball to aim.</li>
+        <li>Longer drag = more power (up to a limit).</li>
+        <li>The ball bounces off the walls and obstacles.</li>
+        <li>Get the ball into the hole to win the round.</li>
+      </ul>
+      <div class="small">Tip: If you’re on a laptop trackpad, click and hold to drag.</div>
+    </div>
+  </div>
+
+  <script>
+    // ===== Canvas setup =====
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    // Handle HiDPI screens so the game looks sharp
+    function fixDPI() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round((rect.width * 9/16) * dpr); // keep a 16:9-ish ratio visually
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    // We'll use "logical" coordinates in CSS pixels
+    function logicalSize() {
+      const rect = canvas.getBoundingClientRect();
+      return { w: rect.width, h: rect.height };
+    }
+
+    // ===== Game state =====
+    let strokes = 0;
+    let best = null;
+
+    const strokesEl = document.getElementById("strokes");
+    const bestEl = document.getElementById("best");
+
+    const ball = {
+      x: 140,
+      y: 270,
+      r: 10,
+      vx: 0,
+      vy: 0
+    };
+
+    let hole = { x: 820, y: 270, r: 14 };
+    let won = false;
+
+    // Obstacles: rectangles
+    let obstacles = [];
+
+    // Aim controls
+    let dragging = false;
+    let dragStart = { x: 0, y: 0 };
+    let dragNow = { x: 0, y: 0 };
+
+    // Physics constants
+    const maxPower = 14;     // cap shot strength
+    const friction = 0.985; // slows ball
+    const stopThreshold = 0.06;
+
+    function resetBall() {
+      ball.x = 140;
+      ball.y = 270;
+      ball.vx = 0;
+      ball.vy = 0;
+      won = false;
+      strokes = 0;
+      strokesEl.textContent = strokes;
+    }
+
+    function newHole() {
+      const { w, h } = logicalSize();
+
+      // Place hole near right side with some randomness
+      hole.x = Math.max(0, w - 140) + rand(-20, 20);
+      hole.y = h/2 + rand(-140, 140);
+
+      // Reset ball
+      ball.x = 140;
+      ball.y = h/2;
+      ball.vx = 0;
+      ball.vy = 0;
+      won = false;
+      strokes = 0;
+      strokesEl.textContent = strokes;
+
+      // Create a few obstacles
+      obstacles = [];
+
+      // Big center block
+      obstacles.push({
+        x: w/2 - 45,
+        y: h/2 - 120,
+        w: 90,
+        h: 240
+      });
+
+      // Two random small blocks
+      obstacles.push({
+        x: w/2 + rand(90, 180),
+        y: h/2 + rand(-180, 90),
+        w: 26,
+        h: 140
+      });
+
+      obstacles.push({
+        x: w/2 + rand(-220, -120),
+        y: h/2 + rand(-90, 180),
+        w: 140,
+        h: 26
+      });
+    }
+
+    function rand(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    // ===== Input helpers =====
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    function canShoot() {
+      return Math.hypot(ball.vx, ball.vy) < stopThreshold && !won;
+    }
+
+    // ===== Collision helpers =====
+    function clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function circleRectCollision(cx, cy, cr, rx, ry, rw, rh) {
+      const closestX = clamp(cx, rx, rx + rw);
+      const closestY = clamp(cy, ry, ry + rh);
+      const dx = cx - closestX;
+      const dy = cy - closestY;
+      return (dx*dx + dy*dy) <= cr*cr;
+    }
+
+    function resolveBallRect(ball, rect) {
+      // Push the ball out and reflect velocity based on which side it hit.
+      const nearestX = clamp(ball.x, rect.x, rect.x + rect.w);
+      const nearestY = clamp(ball.y, rect.y, rect.y + rect.h);
+
+      const dx = ball.x - nearestX;
+      const dy = ball.y - nearestY;
+
+      // If dx/dy is 0, choose direction based on velocity
+      if (Math.abs(dx) > Math.abs(dy)) {
+        // Hit left/right
+        if (dx > 0) ball.x = rect.x + rect.w + ball.r;
+        else ball.x = rect.x - ball.r;
+        ball.vx *= -0.9;
+      } else {
+        // Hit top/bottom
+        if (dy > 0) ball.y = rect.y + rect.h + ball.r;
+        else ball.y = rect.y - ball.r;
+        ball.vy *= -0.9;
+      }
+    }
+
+    // ===== Game loop =====
+    function update() {
+      const { w, h } = logicalSize();
+
+      // Move ball
+      ball.x += ball.vx;
+      ball.y += ball.vy;
+
+      // Wall bounce
+      if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx *= -0.9; }
+      if (ball.x + ball.r > w) { ball.x = w - ball.r; ball.vx *= -0.9; }
+      if (ball.y - ball.r < 0) { ball.y = ball.r; ball.vy *= -0.9; }
+      if (ball.y + ball.r > h) { ball.y = h - ball.r; ball.vy *= -0.9; }
+
+      // Obstacle collisions
+      for (const ob of obstacles) {
+        if (circleRectCollision(ball.x, ball.y, ball.r, ob.x, ob.y, ob.w, ob.h)) {
+          resolveBallRect(ball, ob);
+        }
+      }
+
+      // Friction
+      ball.vx *= friction;
+      ball.vy *= friction;
+
+      // Stop tiny movement
+      if (Math.hypot(ball.vx, ball.vy) < stopThreshold) {
+        ball.vx = 0;
+        ball.vy = 0;
+      }
+
+      // Win check (ball must be slow-ish and close)
+      if (!won) {
+        const d = Math.hypot(ball.x - hole.x, ball.y - hole.y);
+        if (d < hole.r - 2 && Math.hypot(ball.vx, ball.vy) < 2) {
+          won = true;
+          ball.vx = 0;
+          ball.vy = 0;
+
+          if (best === null || strokes < best) best = strokes;
+          bestEl.textContent = best === null ? "—" : best;
+        }
+      }
+    }
+
+    function draw() {
+      const { w, h } = logicalSize();
+
+      // Clear
+      ctx.clearRect(0, 0, w, h);
+
+      // Course background
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, w, h);
+
+      // Outer border
+      ctx.strokeStyle = "rgba(229,231,235,0.25)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(6, 6, w - 12, h - 12);
+
+      // Obstacles
+      ctx.fillStyle = "rgba(255,255,255,0.08)";
+      for (const ob of obstacles) {
+        roundRect(ob.x, ob.y, ob.w, ob.h, 10);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(229,231,235,0.18)";
+        ctx.stroke();
+      }
+
+      // Hole
+      ctx.beginPath();
+      ctx.arc(hole.x, hole.y, hole.r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(0,0,0,0.55)";
+      ctx.fill();
+
+      // Hole rim
+      ctx.beginPath();
+      ctx.arc(hole.x, hole.y, hole.r + 4, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(229,231,235,0.2)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Ball
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+      ctx.fillStyle = "#e5e7eb";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(0,0,0,0.3)";
+      ctx.stroke();
+
+      // Aim line (only when dragging and can shoot)
+      if (dragging && canShoot()) {
+        const dx = dragStart.x - dragNow.x;
+        const dy = dragStart.y - dragNow.y;
+
+        const power = clamp(Math.hypot(dx, dy) / 12, 0, maxPower);
+
+        // Draw aim guide
+        ctx.beginPath();
+        ctx.moveTo(ball.x, ball.y);
+        ctx.lineTo(ball.x + dx * 0.6, ball.y + dy * 0.6);
+        ctx.strokeStyle = "rgba(147,197,253,0.9)";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Draw power text
+        ctx.fillStyle = "rgba(229,231,235,0.85)";
+        ctx.font = "14px Arial";
+        ctx.fillText("Power: " + power.toFixed(1), 16, 26);
+      }
+
+      // Win text
+      if (won) {
+        ctx.fillStyle = "rgba(34,197,94,0.95)";
+        ctx.font = "bold 36px Arial";
+        ctx.fillText("HOLE IN!", w/2 - 78, 60);
+
+        ctx.fillStyle = "rgba(229,231,235,0.9)";
+        ctx.font = "16px Arial";
+        ctx.fillText("Click 'New Hole' to play again.", w/2 - 120, 86);
+      }
+    }
+
+    function roundRect(x, y, width, height, radius) {
+      const r = Math.min(radius, width/2, height/2);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + width, y, x + width, y + height, r);
+      ctx.arcTo(x + width, y + height, x, y + height, r);
+      ctx.arcTo(x, y + height, x, y, r);
+      ctx.arcTo(x, y, x + width, y, r);
+      ctx.closePath();
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    // ===== Input events =====
+    function pointerDown(e) {
+      e.preventDefault();
+      const p = getPointerPos(e);
+
+      // Start drag only if click is near the ball AND ball is stopped
+      const nearBall = Math.hypot(p.x - ball.x, p.y - ball.y) <= ball.r + 18;
+      if (nearBall && canShoot()) {
+        dragging = true;
+        dragStart = { x: ball.x, y: ball.y };
+        dragNow = { x: p.x, y: p.y };
+      }
+    }
+
+    function pointerMove(e) {
+      if (!dragging) return;
+      e.preventDefault();
+      const p = getPointerPos(e);
+      dragNow = { x: p.x, y: p.y };
+    }
+
+    function pointerUp(e) {
+      if (!dragging) return;
+      e.preventDefault();
+      dragging = false;
+
+      if (!canShoot()) return;
+
+      const dx = dragStart.x - dragNow.x;
+      const dy = dragStart.y - dragNow.y;
+
+      let power = clamp(Math.hypot(dx, dy) / 12, 0, maxPower);
+      if (power < 0.2) return; // tiny drag = no shot
+
+      // Normalize direction
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+
+      ball.vx = ux * power;
+      ball.vy = uy * power;
+
+      strokes += 1;
+      document.getElementById("strokes").textContent = strokes;
+    }
+
+    canvas.addEventListener("mousedown", pointerDown);
+    window.addEventListener("mousemove", pointerMove);
+    window.addEventListener("mouseup", pointerUp);
+
+    canvas.addEventListener("touchstart", pointerDown, { passive: false });
+    window.addEventListener("touchmove", pointerMove, { passive: false });
+    window.addEventListener("touchend", pointerUp, { passive: false });
+
+    // Buttons
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      resetBall();
+    });
+
+    document.getElementById("newHoleBtn").addEventListener("click", () => {
+      newHole();
+    });
+
+    // Resize handling
+    function handleResize() {
+      fixDPI();
+      // Rebuild hole/obstacles sized to the new canvas
+      newHole();
+    }
+
+    window.addEventListener("resize", handleResize);
+
+    // Start
+    handleResize();
+    loop();
+  </script>
+</body>
+</html>

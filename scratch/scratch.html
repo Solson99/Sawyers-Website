@@ -1,0 +1,104 @@
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Scratch Page | Sawyer Olson</title>
+
+  <!-- Custom CSS ONLY (NO BOOTSTRAP) -->
+  <link rel="stylesheet" href="scratch.css">
+</head>
+<body>
+
+<div class="container">
+
+  <!-- SECTION 1: INTRO + NAV -->
+  <div class="section" id="top">
+    <h1>Scratch Page</h1>
+    <p>
+      This page was created from scratch
+      without using Bootstrap. It focuses on my outdoor hobbies, and includes an embedded Youtube Video, and Tableau.
+    </p>
+
+    <p>
+      <a href="../index.html">About Me</a> |
+      <a href="../hobbies.html">Hobbies</a> |
+      <a href="../resume.html">Résumé</a> |
+      <a href="app.html">Web App</a>
+    </p>
+
+    <p>
+      <a href="#tableau">Jump to Tableau Section ↓</a>
+    </p>
+  </div>
+
+  <!-- SECTION 2: NESTED LIST + IMAGE -->
+  <div class="section">
+    <h2>Hobbies Ranked / Equipment List</h2>
+
+    <img src="../images/hobby.jpg" alt="Outdoor hobby" class="float-image">
+
+    <p>
+      Each of my hobbies requires equipment. Below I have listed each of my three hobbies based on how much I like them, and I have listed three important things I need in order to do them.
+    </p>
+
+    <ol>
+      <li>Golf
+        <ul>
+          <li>Clubs</li>
+          <li>Balls</li>
+          <li>Tees</li>
+        </ul>
+      </li>
+      <li>Snowboarding
+        <ul>
+          <li>Board</li>
+          <li>Boots</li>
+          <li>Goggles</li>
+        </ul>
+      </li>
+      <li>Hunting
+        <ul>
+          <li>License</li>
+          <li>Hiking Boots</li>
+          <li>Rifle/Bow</li>
+        </ul>
+      </li>
+    </ol>
+
+    <div class="clear"></div>
+  </div>
+
+  <!-- SECTION 3: YOUTUBE -->
+  <div class="section">
+    <h2>YouTube Video</h2>
+    <p>
+      This video is an intoduction to Brighton Resort, my favorite place to snowboard here in Utah.
+    </p>
+
+   <iframe width="560" height="315" src="https://www.youtube.com/embed/pqsw0E7BoZg?si=uiGeaLWRjVo2kdoc" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+
+    <p>
+      <a href="#top">Back to top ↑</a>
+    </p>
+  </div>
+
+  <!-- SECTION 4: TABLEAU -->
+  <div class="section" id="tableau">
+    <h2>Tableau Utah Snowfall Chart</h2>
+    <p>
+      As I mentioned before, I like to snowboard. This year we haven't had much snow, so I am hoping we get a lot of snow in January and February. Below is a live, interactive Tableau Public visualization that shows snow patterns in these months. Higher amt means higher precipitation/snow.
+    </p>
+
+    <!-- PASTE TABLEAU PUBLIC EMBED CODE BELOW -->
+    <div style="border:1px dashed #64748b; padding:16px;">
+      <p><strong><div class='tableauPlaceholder' id='viz1765935850108' style='position: relative'><noscript><a href='#'><img alt='Dashboard 1 ' src='https:&#47;&#47;public.tableau.com&#47;static&#47;images&#47;FC&#47;FCT4X5HMF&#47;1_rss.png' style='border: none' /></a></noscript><object class='tableauViz'  style='display:none;'><param name='host_url' value='https%3A%2F%2Fpublic.tableau.com%2F' /> <param name='embed_code_version' value='3' /> <param name='path' value='shared&#47;FCT4X5HMF' /> <param name='toolbar' value='yes' /><param name='static_image' value='https:&#47;&#47;public.tableau.com&#47;static&#47;images&#47;FC&#47;FCT4X5HMF&#47;1.png' /> <param name='animate_transition' value='yes' /><param name='display_static_image' value='yes' /><param name='display_spinner' value='yes' /><param name='display_overlay' value='yes' /><param name='display_count' value='yes' /><param name='language' value='en-US' /></object></div>                <script type='text/javascript'>                    var divElement = document.getElementById('viz1765935850108');                    var vizElement = divElement.getElementsByTagName('object')[0];                    if ( divElement.offsetWidth > 800 ) { vizElement.style.minWidth='420px';vizElement.style.maxWidth='650px';vizElement.style.width='100%';vizElement.style.minHeight='587px';vizElement.style.maxHeight='887px';vizElement.style.height=(divElement.offsetWidth*0.75)+'px';} else if ( divElement.offsetWidth > 500 ) { vizElement.style.minWidth='420px';vizElement.style.maxWidth='650px';vizElement.style.width='100%';vizElement.style.minHeight='587px';vizElement.style.maxHeight='887px';vizElement.style.height=(divElement.offsetWidth*0.75)+'px';} else { vizElement.style.width='100%';vizElement.style.height='777px';}                     var scriptElement = document.createElement('script');                    scriptElement.src = 'https://public.tableau.com/javascripts/api/viz_v1.js';                    vizElement.parentNode.insertBefore(scriptElement, vizElement);                </script></strong></p>
+    </div>
+
+    <p>
+      <a href="#top">Back to top ↑</a>
+    </p>
+  </div>
+
+</div>
+
+</body>
+</html>
